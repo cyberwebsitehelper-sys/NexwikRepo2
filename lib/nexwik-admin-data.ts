@@ -2,6 +2,7 @@ import 'server-only'
 
 import { MongoClient, type Document } from 'mongodb'
 import { getMongoDb } from '@/lib/mongodb'
+import type { OnboardingDocument } from '@/lib/onboarding-store'
 
 interface LegacyApplication extends Document {
   application_id?: unknown
@@ -11,6 +12,7 @@ interface LegacyApplication extends Document {
 }
 
 export interface NexwikApplicationSummary {
+  source: 'current' | 'legacy'
   id: string
   companyName: string
   email: string
@@ -97,6 +99,7 @@ export async function listNexwikApplications(): Promise<NexwikApplicationSummary
     .toArray()
 
   return records.map((record) => ({
+    source: 'legacy' as const,
     id: safeText(record.application_id),
     companyName: safeText(record.company_information?.companyName),
     email: safeText(record.email),
@@ -117,6 +120,7 @@ export async function listMerchantApplications(): Promise<NexwikApplicationSumma
     .toArray()
 
   return records.map((record) => ({
+    source: 'current' as const,
     id: safeText(record._id),
     companyName: safeText(record.data?.business?.legal_name) || safeText(record.data?.business?.trade_name),
     email: safeText(record.ownerEmail),
@@ -124,6 +128,16 @@ export async function listMerchantApplications(): Promise<NexwikApplicationSumma
     currentStep: null,
     status: safeText(record.status),
   }))
+}
+
+export async function getMerchantDocuments(applicationId: string): Promise<OnboardingDocument[] | null> {
+  const db = await getMongoDb()
+  const record = await db.collection<MerchantApplication>('merchant_applications').findOne(
+    { _id: applicationId },
+    { projection: { docs: 1 } },
+  )
+  if (!record) return null
+  return Array.isArray(record.docs) ? record.docs as OnboardingDocument[] : []
 }
 
 export async function listMerchantAccounts(): Promise<MerchantAccountSummary[]> {
