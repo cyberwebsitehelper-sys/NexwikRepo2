@@ -9,7 +9,7 @@ export const metadata = { title: 'Nexwik Onboarding Admin', robots: { index: fal
 
 const views: AdminView[] = ['dashboard', 'bank-changes', 'enquiries', 'statement-splitter', 'pending-recon', 'bank-consolidator']
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: string; filter?: string }> }) {
   let admin
   try { admin = await getAuthorizedAdmin(await headers()) } catch { throw new Error('Administrator authentication is temporarily unavailable.') }
   if (!admin) redirect('/admin')
@@ -25,7 +25,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     ...(legacyApplications.status === 'rejected' ? ['Legacy applications'] : []),
     ...(merchantAccounts.status === 'rejected' ? ['Merchant accounts'] : []),
   ]
-  const requestedView = (await searchParams).view
-  const view = views.find((item) => item === requestedView) ?? 'dashboard'
-  return <AdminDashboard applications={applications} accounts={merchantAccounts.status === 'fulfilled' ? merchantAccounts.value : []} errors={errors} email={admin.name} view={view} />
+  const params = await searchParams
+  const view = views.find((item) => item === params.view) ?? 'dashboard'
+  return <AdminDashboard applications={applications} accounts={merchantAccounts.status === 'fulfilled' ? merchantAccounts.value : []} errors={errors} email={admin.name} view={view} initialFilter={params.filter} />
 }
